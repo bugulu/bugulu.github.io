@@ -1,0 +1,6 @@
+title: bugulu 的博客
+url: https://bugulu.github.io
+timezone: Asia/Shanghai
+permalink: /posts/:title/
+markdown: kramdown
+exclude: [README.md]

@@ -1,0 +1,9 @@
+---
+layout: default
+---
+<article>
+<time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y 年 %m 月 %d 日" }}</time>
+<h1>{{ page.title | escape }}</h1>
+{{ content }}
+</article>
+<a href="/archive/">← 全部文章</a>

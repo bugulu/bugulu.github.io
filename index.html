@@ -1,0 +1,17 @@
+---
+layout: default
+title: 首页
+---
+<section class="intro">
+<h1>你好，我是 bugulu<span>。</span></h1>
+<p>这里记录我写代码时的发现，也留一些日常观察。希望下次遇到同一个问题时，能从这里找到答案。</p>
+</section>
+<h2>最近文章</h2>
+{% for post in site.posts limit:5 %}
+<section class="entry">
+<time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y.%m.%d" }}</time>
+<h3><a href="{{ post.url }}">{{ post.title | escape }}</a></h3>
+<p>{{ post.description | escape }}</p>
+</section>
+{% endfor %}
+<a href="/archive/">查看归档 →</a>
