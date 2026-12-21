@@ -10,29 +10,29 @@
     return darkQuery.matches ? "dark" : "light";
   }
 
-  // 1. Theme toggle
+  // 1. Minimal light/dark theme toggle
   var toggleBtn = document.querySelector(".theme-toggle");
   if (toggleBtn) {
-    function syncToggleTitle() {
+    function syncToggleA11y() {
       var isDark = getResolvedTheme() === "dark";
       toggleBtn.setAttribute("aria-pressed", String(isDark));
-      toggleBtn.setAttribute("title", isDark ? "切换到浅色主题" : "切换到深色主题");
-      toggleBtn.setAttribute("aria-label", isDark ? "切换到浅色主题" : "切换到深色主题");
+      toggleBtn.setAttribute("title", isDark ? "切换到浅色" : "切换到深色");
+      toggleBtn.setAttribute("aria-label", isDark ? "切换到浅色" : "切换到深色");
     }
-    syncToggleTitle();
+    syncToggleA11y();
     toggleBtn.addEventListener("click", function () {
       var next = getResolvedTheme() === "dark" ? "light" : "dark";
       html.setAttribute("data-theme", next);
       try {
         localStorage.setItem("theme", next);
       } catch (e) {}
-      syncToggleTitle();
+      syncToggleA11y();
       window.dispatchEvent(new CustomEvent("blog:themechange", { detail: { theme: next } }));
     });
     if (darkQuery.addEventListener) {
       darkQuery.addEventListener("change", function () {
         if (!html.getAttribute("data-theme")) {
-          syncToggleTitle();
+          syncToggleA11y();
           window.dispatchEvent(
             new CustomEvent("blog:themechange", { detail: { theme: getResolvedTheme() } })
           );
@@ -49,53 +49,10 @@
     });
   });
 
-  // 3. Reading progress bar
-  var progressBar = document.querySelector(".reading-progress-bar");
-  var articleEl = document.querySelector("article.post");
-  if (progressBar && articleEl) {
-    var ticking = false;
-    function updateProgress() {
-      ticking = false;
-      var scrollTop = window.scrollY || document.documentElement.scrollTop;
-      var maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      var ratio = maxScroll > 0 ? Math.min(1, Math.max(0, scrollTop / maxScroll)) : 0;
-      progressBar.style.width = (ratio * 100).toFixed(2) + "%";
-    }
-    window.addEventListener(
-      "scroll",
-      function () {
-        if (!ticking) {
-          ticking = true;
-          window.requestAnimationFrame(updateProgress);
-        }
-      },
-      { passive: true }
-    );
-    updateProgress();
-  }
-
   var postBody = document.querySelector(".post-body");
   if (!postBody) return;
 
-  // 3b. Accurate mixed CJK + Latin word count & reading time
-  var statsEl = document.querySelector(".post-read-stats");
-  if (statsEl) {
-    var clone = postBody.cloneNode(true);
-    clone.querySelectorAll("pre > code.language-mermaid, div.language-mermaid").forEach(function (n) {
-      n.remove();
-    });
-    var text = clone.textContent || "";
-    var cjkCount = (text.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || []).length;
-    var latinCount = (text.match(/[A-Za-z0-9_]+/g) || []).length;
-    var totalUnits = cjkCount + latinCount;
-    if (totalUnits > 0) {
-      var mins = Math.max(1, Math.round(totalUnits / 380));
-      var rounded = totalUnits >= 1000 ? Math.round(totalUnits / 100) * 100 : totalUnits;
-      statsEl.textContent = "约 " + rounded.toLocaleString("zh-CN") + " 字 · 阅读约 " + mins + " 分钟";
-    }
-  }
-
-  // 4. Wrap tables for responsive horizontal scrolling
+  // 3. Responsive table wrappers
   postBody.querySelectorAll("table").forEach(function (table) {
     if (table.parentElement && table.parentElement.classList.contains("table-wrap")) return;
     var wrap = document.createElement("div");
@@ -104,36 +61,7 @@
     wrap.appendChild(table);
   });
 
-  // 5. Collapsible Table of Contents for long articles (3+ H2 headings)
-  var headings = Array.prototype.slice.call(postBody.querySelectorAll("h2"));
-  if (headings.length >= 3) {
-    var toc = document.createElement("details");
-    toc.className = "post-toc";
-    var summary = document.createElement("summary");
-    summary.textContent = "文章目录（共 " + headings.length + " 节）";
-    var list = document.createElement("ol");
-    headings.forEach(function (h2, idx) {
-      if (!h2.id) h2.id = "section-" + (idx + 1);
-      var li = document.createElement("li");
-      var a = document.createElement("a");
-      a.href = "#" + h2.id;
-      a.textContent = h2.textContent.trim();
-      li.appendChild(a);
-      list.appendChild(li);
-    });
-    toc.appendChild(summary);
-    toc.appendChild(list);
-
-    var firstH2 = headings[0];
-    var prev = firstH2.previousElementSibling;
-    if (prev && prev.tagName === "HR") {
-      prev.parentNode.insertBefore(toc, prev);
-    } else {
-      firstH2.parentNode.insertBefore(toc, firstH2);
-    }
-  }
-
-  // 6. Identify Mermaid blocks vs normal code blocks
+  // 4. Identify Mermaid blocks
   var mermaidCodes = Array.prototype.slice.call(
     postBody.querySelectorAll("pre > code.language-mermaid, div.language-mermaid pre > code")
   );
@@ -143,34 +71,18 @@
     })
   );
 
-  // 7. Enhance non-Mermaid code blocks with language badge & copy button
+  // 5. Quiet hover copy button on non-Mermaid code/prompt blocks
   postBody.querySelectorAll("pre").forEach(function (pre) {
     if (mermaidPreSet.has(pre)) return;
     var code = pre.querySelector("code");
     if (!code) return;
 
     var outer = pre.closest("div.highlighter-rouge") || pre;
-    if (outer.parentElement && outer.parentElement.classList.contains("code-block")) return;
+    if (outer.parentElement && outer.parentElement.classList.contains("code-wrap")) return;
 
-    var lang = "";
-    var classes = (outer.className + " " + code.className).split(/\s+/);
-    for (var i = 0; i < classes.length; i++) {
-      if (classes[i].indexOf("language-") === 0) {
-        lang = classes[i].slice("language-".length);
-        break;
-      }
-    }
-
-    var wrapper = document.createElement("div");
-    wrapper.className = "code-block" + (lang === "text" || lang === "plaintext" ? " is-prose" : "");
-
-    var header = document.createElement("div");
-    header.className = "code-block-header";
-
-    var langLabel = document.createElement("span");
-    langLabel.className = "code-block-lang";
-    langLabel.textContent =
-      lang === "text" || lang === "plaintext" ? "PROMPT / TEXT" : lang || "CODE";
+    var isProse = /\blanguage-(text|plaintext)\b/.test(outer.className + " " + code.className);
+    var wrap = document.createElement("div");
+    wrap.className = "code-wrap" + (isProse ? " is-prose" : "");
 
     var copyBtn = document.createElement("button");
     copyBtn.type = "button";
@@ -179,12 +91,12 @@
     copyBtn.addEventListener("click", function () {
       var rawText = code.textContent || "";
       var done = function () {
-        copyBtn.textContent = "已复制 ✓";
+        copyBtn.textContent = "已复制";
         copyBtn.classList.add("is-copied");
         window.setTimeout(function () {
           copyBtn.textContent = "复制";
           copyBtn.classList.remove("is-copied");
-        }, 1800);
+        }, 1600);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(rawText).then(done, function () {
@@ -197,12 +109,9 @@
       }
     });
 
-    header.appendChild(langLabel);
-    header.appendChild(copyBtn);
-
-    outer.parentNode.insertBefore(wrapper, outer);
-    wrapper.appendChild(header);
-    wrapper.appendChild(outer);
+    outer.parentNode.insertBefore(wrap, outer);
+    wrap.appendChild(copyBtn);
+    wrap.appendChild(outer);
   });
 
   function fallbackCopy(text) {
@@ -219,7 +128,7 @@
     document.body.removeChild(ta);
   }
 
-  // 8. Render Mermaid diagrams dynamically when present
+  // 6. Swiss Monochrome Mermaid Rendering (on-demand)
   if (mermaidCodes.length === 0) return;
 
   var figures = mermaidCodes.map(function (codeEl, index) {
@@ -228,98 +137,74 @@
 
     var figure = document.createElement("figure");
     figure.className = "mermaid-diagram";
-    figure.setAttribute("data-mode", "fit");
     figure.dataset.mermaidSource = source;
     figure.dataset.mermaidIndex = String(index);
 
-    var toolbar = document.createElement("div");
-    toolbar.className = "mermaid-toolbar";
-
-    var label = document.createElement("span");
-    label.className = "mermaid-label";
-    label.textContent = "流程图";
-
-    var actions = document.createElement("div");
-    actions.className = "mermaid-actions";
-
-    var modeBtn = document.createElement("button");
-    modeBtn.type = "button";
-    modeBtn.className = "mermaid-btn";
-    modeBtn.textContent = "原始比例";
-
     var zoomBtn = document.createElement("button");
     zoomBtn.type = "button";
-    zoomBtn.className = "mermaid-btn";
-    zoomBtn.textContent = "放大查看";
-
-    actions.appendChild(modeBtn);
-    actions.appendChild(zoomBtn);
-    toolbar.appendChild(label);
-    toolbar.appendChild(actions);
+    zoomBtn.className = "mermaid-zoom-btn";
+    zoomBtn.textContent = "放大";
+    zoomBtn.setAttribute("aria-label", "放大查看流程图");
 
     var viewport = document.createElement("div");
     viewport.className = "mermaid-viewport";
 
     var renderHost = document.createElement("div");
     renderHost.className = "mermaid-render";
-    renderHost.innerHTML = '<div class="mermaid-status">正在渲染流程图…</div>';
+    renderHost.innerHTML = '<div class="mermaid-status">渲染图表中…</div>';
 
     var hint = document.createElement("div");
     hint.className = "mermaid-hint";
     hint.hidden = true;
-    hint.textContent = "可左右滑动查看完整图表，或点击「放大查看」";
+    hint.textContent = "左右滑动查看完整图表，点击可放大";
 
     viewport.appendChild(renderHost);
-    figure.appendChild(toolbar);
+    figure.appendChild(zoomBtn);
     figure.appendChild(viewport);
     figure.appendChild(hint);
 
     target.parentNode.replaceChild(figure, target);
 
-    modeBtn.addEventListener("click", function () {
-      var nextMode = figure.getAttribute("data-mode") === "fit" ? "actual" : "fit";
-      applyDiagramMode(figure, nextMode, true);
-    });
-
     zoomBtn.addEventListener("click", function () {
+      openDiagramModal(figure);
+    });
+    renderHost.addEventListener("click", function () {
       openDiagramModal(figure);
     });
 
     return {
       figure: figure,
       renderHost: renderHost,
-      modeBtn: modeBtn,
       hint: hint,
       source: source,
     };
   });
 
-  function applyDiagramMode(figure, mode, userChosen) {
-    figure.setAttribute("data-mode", mode);
-    if (userChosen) figure.dataset.userMode = mode;
+  function updateDiagramLayout(figure) {
     var svg = figure.querySelector(".mermaid-render svg");
-    var modeBtn = figure.querySelector(".mermaid-actions .mermaid-btn");
+    var viewport = figure.querySelector(".mermaid-viewport");
     var hint = figure.querySelector(".mermaid-hint");
     var naturalW = Number(figure.dataset.naturalWidth || 0);
-    if (svg && naturalW > 0) {
-      if (mode === "actual") {
-        svg.style.width = naturalW + "px";
-        svg.style.maxWidth = "none";
-      } else {
-        svg.style.width = "100%";
-        svg.style.maxWidth = naturalW + "px";
-      }
+    if (!svg || !viewport || !naturalW) return;
+
+    var availW = viewport.clientWidth - 36;
+    var ratio = availW > 0 ? availW / naturalW : 1;
+
+    if (ratio < 0.6) {
+      figure.setAttribute("data-mode", "scroll");
+      svg.style.width = naturalW + "px";
+      svg.style.maxWidth = "none";
+    } else {
+      figure.setAttribute("data-mode", "fit");
+      svg.style.width = "100%";
+      svg.style.maxWidth = naturalW + "px";
     }
-    if (modeBtn) {
-      modeBtn.textContent = mode === "fit" ? "原始比例" : "适应宽度";
-    }
+
     if (hint) {
-      var viewport = figure.querySelector(".mermaid-viewport");
-      hint.hidden = !(viewport && viewport.scrollWidth > viewport.clientWidth + 8);
+      hint.hidden = !(viewport.scrollWidth > viewport.clientWidth + 8);
     }
   }
 
-  // Lightbox Modal
   var modal = null;
   function ensureModal() {
     if (modal) return modal;
@@ -332,8 +217,7 @@
     modal.innerHTML =
       '<div class="mermaid-modal-panel">' +
       '<div class="mermaid-modal-head">' +
-      "<span>流程图预览</span>" +
-      '<button type="button" class="mermaid-btn" data-close-modal>关闭 (Esc)</button>' +
+      '<button type="button" class="mermaid-modal-close" data-close-modal>关闭</button>' +
       "</div>" +
       '<div class="mermaid-modal-body"></div>' +
       "</div>";
@@ -361,7 +245,7 @@
     var clone = svg.cloneNode(true);
     var naturalW = Number(figure.dataset.naturalWidth || 0);
     if (naturalW > 0) {
-      clone.style.width = Math.max(naturalW, 900) + "px";
+      clone.style.width = Math.max(naturalW, 960) + "px";
       clone.style.maxWidth = "none";
     }
     body.appendChild(clone);
@@ -388,44 +272,44 @@
         ? {
             background: "transparent",
             fontFamily:
-              '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif',
+              '"Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif',
             fontSize: "15px",
-            primaryColor: "#1a333b",
-            primaryTextColor: "#eaf4f1",
-            primaryBorderColor: "#5acbb7",
-            secondaryColor: "#1d2d37",
-            secondaryTextColor: "#dce6e4",
-            secondaryBorderColor: "#426370",
-            tertiaryColor: "#16242d",
-            tertiaryTextColor: "#dce6e4",
-            lineColor: "#68d8c4",
-            textColor: "#eaf4f1",
-            mainBkg: "#1a333b",
-            nodeBorder: "#5acbb7",
-            clusterBkg: "#15232c",
-            clusterBorder: "#344a57",
-            edgeLabelBackground: "#17232b",
+            primaryColor: "#1a1a1a",
+            primaryTextColor: "#ededed",
+            primaryBorderColor: "#3a3a3a",
+            secondaryColor: "#161616",
+            secondaryTextColor: "#d4d4d4",
+            secondaryBorderColor: "#333333",
+            tertiaryColor: "#141414",
+            tertiaryTextColor: "#d4d4d4",
+            lineColor: "#999999",
+            textColor: "#ededed",
+            mainBkg: "#1a1a1a",
+            nodeBorder: "#3a3a3a",
+            clusterBkg: "#161616",
+            clusterBorder: "#2a2a2a",
+            edgeLabelBackground: "#151515",
           }
         : {
             background: "transparent",
             fontFamily:
-              '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif',
+              '"Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif',
             fontSize: "15px",
-            primaryColor: "#edf6f4",
-            primaryTextColor: "#16242a",
-            primaryBorderColor: "#0b6e64",
-            secondaryColor: "#f6f3ec",
-            secondaryTextColor: "#223036",
-            secondaryBorderColor: "#9eb3ae",
-            tertiaryColor: "#faf9f5",
-            tertiaryTextColor: "#223036",
-            lineColor: "#2a7c73",
-            textColor: "#16242a",
-            mainBkg: "#edf6f4",
-            nodeBorder: "#0b6e64",
-            clusterBkg: "#f5f4ee",
-            clusterBorder: "#c5d1cc",
-            edgeLabelBackground: "#ffffff",
+            primaryColor: "#ffffff",
+            primaryTextColor: "#171717",
+            primaryBorderColor: "#d4d4d4",
+            secondaryColor: "#f5f5f5",
+            secondaryTextColor: "#262626",
+            secondaryBorderColor: "#d4d4d4",
+            tertiaryColor: "#fafafa",
+            tertiaryTextColor: "#262626",
+            lineColor: "#525252",
+            textColor: "#171717",
+            mainBkg: "#ffffff",
+            nodeBorder: "#d4d4d4",
+            clusterBkg: "#f5f5f5",
+            clusterBorder: "#e5e5e5",
+            edgeLabelBackground: "#fafafa",
           },
     };
   }
@@ -475,19 +359,12 @@
                     naturalW = Math.ceil(rect.width || 960);
                   }
                   item.figure.dataset.naturalWidth = String(naturalW);
-
-                  // Choose readable default mode based on viewport width
-                  var viewport = item.figure.querySelector(".mermaid-viewport");
-                  var availW = viewport ? viewport.clientWidth - 40 : 800;
-                  var ratio = availW > 0 && naturalW > 0 ? availW / naturalW : 1;
-                  var preferred =
-                    item.figure.dataset.userMode || (ratio < 0.62 ? "actual" : "fit");
-                  applyDiagramMode(item.figure, preferred, false);
+                  updateDiagramLayout(item.figure);
                 }
               })
               .catch(function (err) {
                 item.renderHost.innerHTML =
-                  '<div class="mermaid-error">流程图渲染失败：' +
+                  '<div class="mermaid-error">图表渲染失败：' +
                   escapeHtml(err && err.message ? err.message : String(err)) +
                   "</div><pre><code>" +
                   escapeHtml(item.source) +
@@ -499,7 +376,7 @@
       .catch(function () {
         figures.forEach(function (item) {
           item.renderHost.innerHTML =
-            '<div class="mermaid-error">流程图脚本加载失败，以下为原始定义：</div><pre><code>' +
+            '<div class="mermaid-error">图表脚本加载失败：</div><pre><code>' +
             escapeHtml(item.source) +
             "</code></pre>";
         });
@@ -518,13 +395,7 @@
   window.addEventListener("blog:themechange", renderAllMermaid);
   window.addEventListener("resize", function () {
     figures.forEach(function (item) {
-      if (!item.figure.dataset.userMode && item.figure.dataset.naturalWidth) {
-        var naturalW = Number(item.figure.dataset.naturalWidth);
-        var viewport = item.figure.querySelector(".mermaid-viewport");
-        var availW = viewport ? viewport.clientWidth - 40 : 800;
-        var ratio = availW > 0 && naturalW > 0 ? availW / naturalW : 1;
-        applyDiagramMode(item.figure, ratio < 0.62 ? "actual" : "fit", false);
-      }
+      updateDiagramLayout(item.figure);
     });
   });
 })();

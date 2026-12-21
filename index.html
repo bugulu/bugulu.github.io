@@ -3,19 +3,20 @@ layout: default
 title: 首页
 ---
 <section class="intro">
-<h1>你好，我是 bugulu<span>。</span></h1>
-<p>这里记录我写代码时的发现，也留一些日常观察。希望下次遇到同一个问题时，能从这里找到答案。</p>
+  <h1>你好，我是 bugulu</h1>
+  <p>记录写代码时的发现，也留一些日常观察。希望下次遇到同一个问题时，能从这里找到答案。</p>
 </section>
-<section class="recent-posts">
-<h2 class="section-heading">最近文章</h2>
-{% for post in site.posts limit:5 %}
-<section class="entry">
-<time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y.%m.%d" }}</time>
-<h3><a href="{{ post.url }}">{{ post.title | escape }}</a></h3>
-{% if post.description and post.description != "" %}
-<p>{{ post.description | escape }}</p>
-{% endif %}
-</section>
-{% endfor %}
-<a class="more-link" href="/archive/">查看全部归档 →</a>
+<section class="writing">
+  <h2 class="section-label">文章</h2>
+  <ul class="post-list">
+    {% for post in site.posts limit:10 %}
+    <li>
+      <a class="post-row" href="{{ post.url }}">
+        <span class="post-row-title">{{ post.title | escape }}</span>
+        <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y.%m.%d" }}</time>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="more-row"><a href="/archive/">归档 →</a></p>
 </section>
