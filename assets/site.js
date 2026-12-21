@@ -1,44 +1,11 @@
 (function () {
   "use strict";
 
-  // 1. Smooth scroll to top
-  document.querySelectorAll("[data-scroll-top]").forEach(function (link) {
-    link.addEventListener("click", function (event) {
-      event.preventDefault();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
-  });
+  var article = document.querySelector("article");
+  if (!article) return;
 
-  var docBody = document.querySelector(".doc-body");
-  if (!docBody) return;
-
-  // 2. When a post carries its H1 inside Markdown body, keep mole.fit's exact
-  // visual order: Breadcrumb -> H1 Title -> Meta row -> Body prose.
-  var firstEl = docBody.firstElementChild;
-  var metaRow = document.querySelector("#page-blogpost > .blog-meta");
-  if (firstEl && firstEl.tagName === "H1" && metaRow) {
-    firstEl.insertAdjacentElement("afterend", metaRow);
-  }
-
-  // 3. Accurate CJK + Latin reading time
-  var readTimeEl = document.querySelector(".blog-read-time");
-  if (readTimeEl) {
-    var clone = docBody.cloneNode(true);
-    clone.querySelectorAll("pre > code.language-mermaid, div.language-mermaid, .blog-meta").forEach(function (n) {
-      n.remove();
-    });
-    var text = clone.textContent || "";
-    var cjk = (text.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || []).length;
-    var latin = (text.match(/[A-Za-z0-9_]+/g) || []).length;
-    var total = cjk + latin;
-    if (total > 0) {
-      var mins = Math.max(1, Math.round(total / 380));
-      readTimeEl.textContent = "约 " + mins + " 分钟";
-    }
-  }
-
-  // 4. Responsive table wrapper (.table-scroll)
-  docBody.querySelectorAll("table").forEach(function (table) {
+  // 1. Responsive table wrapper (.table-scroll)
+  article.querySelectorAll("table").forEach(function (table) {
     if (table.parentElement && table.parentElement.classList.contains("table-scroll")) return;
     var wrap = document.createElement("div");
     wrap.className = "table-scroll";
@@ -46,9 +13,9 @@
     wrap.appendChild(table);
   });
 
-  // 5. Identify Mermaid blocks
+  // 2. Identify Mermaid blocks
   var mermaidCodes = Array.prototype.slice.call(
-    docBody.querySelectorAll("pre > code.language-mermaid, div.language-mermaid pre > code")
+    article.querySelectorAll("pre > code.language-mermaid, div.language-mermaid pre > code")
   );
   var mermaidPreSet = new Set(
     mermaidCodes.map(function (code) {
@@ -56,8 +23,8 @@
     })
   );
 
-  // 6. Quiet hover copy button on non-Mermaid code/prompt blocks
-  docBody.querySelectorAll("pre").forEach(function (pre) {
+  // 3. Quiet hover copy button on non-Mermaid code/prompt blocks
+  article.querySelectorAll("pre").forEach(function (pre) {
     if (mermaidPreSet.has(pre)) return;
     var code = pre.querySelector("code");
     if (!code) return;
@@ -113,7 +80,7 @@
     document.body.removeChild(ta);
   }
 
-  // 7. Mermaid v11 Rendering styled in mole.fit's Tang warm parchment + fountain-pen blue palette
+  // 4. Mermaid v11 Rendering (mole.fit warm parchment + fountain-pen blue palette)
   if (mermaidCodes.length === 0) return;
 
   var figures = mermaidCodes.map(function (codeEl, index) {

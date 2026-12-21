@@ -3,29 +3,11 @@ layout: default
 title: 文章归档
 permalink: /archive/
 ---
-<section class="legal blog-index">
-  <nav class="blog-crumb" aria-label="面包屑导航">
-    <a href="/">首页</a><span class="blog-crumb-sep" aria-hidden="true">/</span><span>归档</span>
-  </nav>
-  <h1>文章归档</h1>
-  <p class="blog-index-intro">按年份收录的编程实践、AI 工程思考与日常观察，尽量写清楚来龙去脉与一手出处。</p>
-
-  {% assign years = site.posts | group_by_exp: "post", "post.date | date: '%Y'" %}
-  {% for year in years %}
-  <section class="blog-group">
-    <div class="blog-group-head">
-      <h2 class="blog-group-title">{{ year.name }} 年</h2>
-    </div>
-    <ul class="blog-latest-list">
-      {% for post in year.items %}
-      <li>
-        <a href="{{ post.url }}">
-          <span class="blog-latest-title">{{ post.title | escape }}</span>
-          <time class="blog-latest-date" datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y 年 %m 月 %d 日" }}</time>
-        </a>
-      </li>
-      {% endfor %}
-    </ul>
-  </section>
-  {% endfor %}
-</section>
+<h1>文章归档</h1>
+{% assign years = site.posts | group_by_exp: "post", "post.date | date: '%Y'" %}
+{% for year in years %}
+<h2>{{ year.name }}</h2>
+{% for post in year.items %}
+<p class="row"><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%m.%d" }}</time><a href="{{ post.url }}">{{ post.title | escape }}</a></p>
+{% endfor %}
+{% endfor %}

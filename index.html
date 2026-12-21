@@ -2,42 +2,16 @@
 layout: default
 title: 首页
 ---
-<div id="page-home">
-  <section class="hero">
-    <h1>bugulu<span class="hero-dot" aria-hidden="true">·</span><span class="hero-cn">笔记</span></h1>
-    <p class="hero-sub">这里记录我写代码时的发现，也留一些日常观察。希望下次遇到同一个问题时，能从这里找到答案。</p>
-    <p class="hero-facts">
-      <span>编程实践</span>
-      <span class="fact-sep" aria-hidden="true">·</span>
-      <span>AI 工程</span>
-      <span class="fact-sep" aria-hidden="true">·</span>
-      <span>工具与方法</span>
-      <span class="fact-sep" aria-hidden="true">·</span>
-      <a class="fact-live" href="/archive/">持续更新</a>
-    </p>
-    <div class="hero-cta">
-      {% assign latest = site.posts.first %}
-      {% if latest %}
-      <a class="btn-primary" href="{{ latest.url }}">阅读最新文章</a>
-      {% endif %}
-      <a class="btn-ghost" href="/archive/">浏览全部归档</a>
-    </div>
-  </section>
-
-  <section class="blog-latest">
-    <div class="section-head">
-      <h2 class="section-title"><a href="/archive/">最近文章</a></h2>
-      <p class="section-lede">关于工程实践、工具思考与深度整理的完整笔记。</p>
-    </div>
-    <ul class="blog-latest-list">
-      {% for post in site.posts limit:8 %}
-      <li>
-        <a href="{{ post.url }}">
-          <span class="blog-latest-title">{{ post.title | escape }}</span>
-          <time class="blog-latest-date" datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y 年 %m 月 %d 日" }}</time>
-        </a>
-      </li>
-      {% endfor %}
-    </ul>
-  </section>
-</div>
+<section class="intro">
+<h1>你好，我是 bugulu<span>。</span></h1>
+<p>这里记录我写代码时的发现，也留一些日常观察。希望下次遇到同一个问题时，能从这里找到答案。</p>
+</section>
+<h2>最近文章</h2>
+{% for post in site.posts limit:5 %}
+<section class="entry">
+<time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y.%m.%d" }}</time>
+<h3><a href="{{ post.url }}">{{ post.title | escape }}</a></h3>
+{% if post.description and post.description != "" %}<p>{{ post.description | escape }}</p>{% endif %}
+</section>
+{% endfor %}
+<a href="/archive/">查看归档 →</a>

@@ -1,26 +1,9 @@
 ---
 layout: default
 ---
-<article id="page-blogpost" class="legal blog">
-  <nav class="blog-crumb" aria-label="面包屑导航">
-    <a href="/">首页</a><span class="blog-crumb-sep" aria-hidden="true">/</span><a href="/archive/">博客</a>
-  </nav>
-  {% unless page.title_in_body %}
-  <h1 class="blog-title">{{ page.title | escape }}</h1>
-  {% endunless %}
-  <div class="blog-meta">
-    <span>发布于 {{ page.date | date: "%Y 年 %m 月 %d 日" }}</span>
-    {% assign plain = content | strip_html | strip_newlines | remove: " " %}
-    {% assign raw_len = plain | size %}
-    {% assign read_mins = raw_len | plus: 599 | divided_by: 600 %}
-    {% if read_mins < 1 %}{% assign read_mins = 1 %}{% endif %}
-    <span class="blog-read-time">约 {{ read_mins }} 分钟</span>
-  </div>
-  <div class="doc-body">
-    {{ content }}
-  </div>
-  <nav class="post-footer-nav" aria-label="文章底部导航">
-    <a href="/archive/">← 返回全部文章</a>
-    <a href="#main-content" data-scroll-top>回到顶部 ↑</a>
-  </nav>
+<article>
+<time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y 年 %m 月 %d 日" }}</time>
+{% unless page.title_in_body %}<h1>{{ page.title | escape }}</h1>{% endunless %}
+{{ content }}
 </article>
+<a href="/archive/">← 全部文章</a>
