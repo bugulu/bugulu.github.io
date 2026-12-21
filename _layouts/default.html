@@ -3,42 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% if page.url == '/' %}{{ site.title }}{% else %}{{ page.title | escape }} — {{ site.title }}{% endif %}</title>
+<title>{% if page.url == '/' %}{{ site.title }}{% else %}{{ page.title | escape }} · {{ site.title }}{% endif %}</title>
 <meta name="description" content="{{ page.description | default: '记录编程实践与生活观察。' | escape }}">
+<meta name="theme-color" content="#fbfaf6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400;1,6..72,500&display=swap">
-<script>
-(function(){
-  try {
-    var t = localStorage.getItem('theme');
-    if (t === 'dark' || t === 'light') {
-      document.documentElement.setAttribute('data-theme', t);
-    }
-  } catch (e) {}
-})();
-</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap">
 <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 </head>
 <body class="{% if page.layout == 'post' %}is-post{% endif %}">
-<div class="container">
-  <header class="site-header">
-    <a class="brand" href="/">bugulu</a>
+<main id="main-content" class="page" tabindex="-1">
+  <div class="nav-wrap">
     <nav class="site-nav" aria-label="主导航">
-      <a href="/" {% if page.url == '/' %}aria-current="page"{% endif %}>首页</a>
-      <a href="/archive/" {% if page.url == '/archive/' %}aria-current="page"{% endif %}>归档</a>
-      <button class="theme-toggle" type="button" aria-label="切换深浅色主题" title="切换深浅色主题">
-        <span class="theme-label-dark">深色</span>
-        <span class="theme-label-light">浅色</span>
-      </button>
+      <a class="nav-brand" href="/">
+        <b>bugulu</b><span class="nav-dot" aria-hidden="true">·</span><span class="nav-sub">笔记</span>
+      </a>
+      <div class="nav-links">
+        <a href="/" {% if page.url == '/' %}aria-current="page"{% endif %}>首页</a>
+        <a href="/archive/" {% if page.url == '/archive/' %}aria-current="page"{% endif %}>归档</a>
+      </div>
+      <div class="nav-actions">
+        {% assign latest = site.posts.first %}
+        {% if latest and page.url != latest.url %}
+        <a class="nav-pill" href="{{ latest.url }}">最新文章</a>
+        {% else %}
+        <a class="nav-pill" href="/archive/">全部文章</a>
+        {% endif %}
+      </div>
     </nav>
-  </header>
-  <main class="site-main">{{ content }}</main>
-  <footer class="site-footer">
-    <span>© {{ site.time | date: '%Y' }} bugulu</span>
-    <span class="footer-tagline">Notes on engineering &amp; craft.</span>
+  </div>
+
+  <div class="page-body">
+    {{ content }}
+  </div>
+
+  <footer class="foot">
+    <div class="foot-top">
+      <div class="mark">
+        <p class="wm-name">bugulu<span class="wm-dot">·</span>笔记</p>
+        <p class="wm-sub">记录编程实践与生活观察，留给未来的自己。</p>
+      </div>
+      <nav class="foot-cols" aria-label="页脚导航">
+        <div class="foot-col">
+          <p class="foot-col-title">导航</p>
+          <a href="/">首页</a>
+          <a href="/archive/">文章归档</a>
+        </div>
+        <div class="foot-col">
+          <p class="foot-col-title">文章</p>
+          {% for post in site.posts limit:3 %}
+          <a href="{{ post.url }}">{{ post.title | escape | truncate: 22 }}</a>
+          {% endfor %}
+        </div>
+      </nav>
+    </div>
+    <div class="foot-bottom">
+      <p class="foot-official">© {{ site.time | date: '%Y' }} <b>bugulu</b></p>
+      <p class="ethos">纸墨温润，慢写深思。</p>
+    </div>
   </footer>
-</div>
+</main>
 <script defer src="{{ '/assets/site.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 </body>
 </html>

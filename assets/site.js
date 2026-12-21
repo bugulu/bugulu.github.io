@@ -1,47 +1,7 @@
 (function () {
   "use strict";
 
-  var html = document.documentElement;
-  var darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
-
-  function getResolvedTheme() {
-    var explicit = html.getAttribute("data-theme");
-    if (explicit === "dark" || explicit === "light") return explicit;
-    return darkQuery.matches ? "dark" : "light";
-  }
-
-  // 1. Minimal light/dark theme toggle
-  var toggleBtn = document.querySelector(".theme-toggle");
-  if (toggleBtn) {
-    function syncToggleA11y() {
-      var isDark = getResolvedTheme() === "dark";
-      toggleBtn.setAttribute("aria-pressed", String(isDark));
-      toggleBtn.setAttribute("title", isDark ? "切换到浅色" : "切换到深色");
-      toggleBtn.setAttribute("aria-label", isDark ? "切换到浅色" : "切换到深色");
-    }
-    syncToggleA11y();
-    toggleBtn.addEventListener("click", function () {
-      var next = getResolvedTheme() === "dark" ? "light" : "dark";
-      html.setAttribute("data-theme", next);
-      try {
-        localStorage.setItem("theme", next);
-      } catch (e) {}
-      syncToggleA11y();
-      window.dispatchEvent(new CustomEvent("blog:themechange", { detail: { theme: next } }));
-    });
-    if (darkQuery.addEventListener) {
-      darkQuery.addEventListener("change", function () {
-        if (!html.getAttribute("data-theme")) {
-          syncToggleA11y();
-          window.dispatchEvent(
-            new CustomEvent("blog:themechange", { detail: { theme: getResolvedTheme() } })
-          );
-        }
-      });
-    }
-  }
-
-  // 2. Smooth scroll to top
+  // 1. Smooth scroll to top
   document.querySelectorAll("[data-scroll-top]").forEach(function (link) {
     link.addEventListener("click", function (event) {
       event.preventDefault();
@@ -49,21 +9,46 @@
     });
   });
 
-  var postBody = document.querySelector(".post-body");
-  if (!postBody) return;
+  var docBody = document.querySelector(".doc-body");
+  if (!docBody) return;
 
-  // 3. Responsive table wrappers
-  postBody.querySelectorAll("table").forEach(function (table) {
-    if (table.parentElement && table.parentElement.classList.contains("table-wrap")) return;
+  // 2. When a post carries its H1 inside Markdown body, keep mole.fit's exact
+  // visual order: Breadcrumb -> H1 Title -> Meta row -> Body prose.
+  var firstEl = docBody.firstElementChild;
+  var metaRow = document.querySelector("#page-blogpost > .blog-meta");
+  if (firstEl && firstEl.tagName === "H1" && metaRow) {
+    firstEl.insertAdjacentElement("afterend", metaRow);
+  }
+
+  // 3. Accurate CJK + Latin reading time
+  var readTimeEl = document.querySelector(".blog-read-time");
+  if (readTimeEl) {
+    var clone = docBody.cloneNode(true);
+    clone.querySelectorAll("pre > code.language-mermaid, div.language-mermaid, .blog-meta").forEach(function (n) {
+      n.remove();
+    });
+    var text = clone.textContent || "";
+    var cjk = (text.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || []).length;
+    var latin = (text.match(/[A-Za-z0-9_]+/g) || []).length;
+    var total = cjk + latin;
+    if (total > 0) {
+      var mins = Math.max(1, Math.round(total / 380));
+      readTimeEl.textContent = "约 " + mins + " 分钟";
+    }
+  }
+
+  // 4. Responsive table wrapper (.table-scroll)
+  docBody.querySelectorAll("table").forEach(function (table) {
+    if (table.parentElement && table.parentElement.classList.contains("table-scroll")) return;
     var wrap = document.createElement("div");
-    wrap.className = "table-wrap";
+    wrap.className = "table-scroll";
     table.parentNode.insertBefore(wrap, table);
     wrap.appendChild(table);
   });
 
-  // 4. Identify Mermaid blocks
+  // 5. Identify Mermaid blocks
   var mermaidCodes = Array.prototype.slice.call(
-    postBody.querySelectorAll("pre > code.language-mermaid, div.language-mermaid pre > code")
+    docBody.querySelectorAll("pre > code.language-mermaid, div.language-mermaid pre > code")
   );
   var mermaidPreSet = new Set(
     mermaidCodes.map(function (code) {
@@ -71,8 +56,8 @@
     })
   );
 
-  // 5. Quiet hover copy button on non-Mermaid code/prompt blocks
-  postBody.querySelectorAll("pre").forEach(function (pre) {
+  // 6. Quiet hover copy button on non-Mermaid code/prompt blocks
+  docBody.querySelectorAll("pre").forEach(function (pre) {
     if (mermaidPreSet.has(pre)) return;
     var code = pre.querySelector("code");
     if (!code) return;
@@ -128,7 +113,7 @@
     document.body.removeChild(ta);
   }
 
-  // 6. Swiss Monochrome Mermaid Rendering (on-demand)
+  // 7. Mermaid v11 Rendering styled in mole.fit's Tang warm parchment + fountain-pen blue palette
   if (mermaidCodes.length === 0) return;
 
   var figures = mermaidCodes.map(function (codeEl, index) {
@@ -143,7 +128,7 @@
     var zoomBtn = document.createElement("button");
     zoomBtn.type = "button";
     zoomBtn.className = "mermaid-zoom-btn";
-    zoomBtn.textContent = "放大";
+    zoomBtn.textContent = "放大查看";
     zoomBtn.setAttribute("aria-label", "放大查看流程图");
 
     var viewport = document.createElement("div");
@@ -151,7 +136,7 @@
 
     var renderHost = document.createElement("div");
     renderHost.className = "mermaid-render";
-    renderHost.innerHTML = '<div class="mermaid-status">渲染图表中…</div>';
+    renderHost.innerHTML = '<div class="mermaid-status">正在渲染流程图…</div>';
 
     var hint = document.createElement("div");
     hint.className = "mermaid-hint";
@@ -190,7 +175,7 @@
     var availW = viewport.clientWidth - 36;
     var ratio = availW > 0 ? availW / naturalW : 1;
 
-    if (ratio < 0.6) {
+    if (ratio < 0.56) {
       figure.setAttribute("data-mode", "scroll");
       svg.style.width = naturalW + "px";
       svg.style.maxWidth = "none";
@@ -217,7 +202,8 @@
     modal.innerHTML =
       '<div class="mermaid-modal-panel">' +
       '<div class="mermaid-modal-head">' +
-      '<button type="button" class="mermaid-modal-close" data-close-modal>关闭</button>' +
+      "<span>流程图</span>" +
+      '<button type="button" class="mermaid-modal-close" data-close-modal>关闭 (Esc)</button>' +
       "</div>" +
       '<div class="mermaid-modal-body"></div>' +
       "</div>";
@@ -245,7 +231,7 @@
     var clone = svg.cloneNode(true);
     var naturalW = Number(figure.dataset.naturalWidth || 0);
     if (naturalW > 0) {
-      clone.style.width = Math.max(naturalW, 960) + "px";
+      clone.style.width = Math.max(naturalW, 1000) + "px";
       clone.style.maxWidth = "none";
     }
     body.appendChild(clone);
@@ -253,8 +239,7 @@
     document.body.style.overflow = "hidden";
   }
 
-  function getMermaidConfig(theme) {
-    var isDark = theme === "dark";
+  function getMermaidConfig() {
     return {
       startOnLoad: false,
       securityLevel: "strict",
@@ -263,54 +248,32 @@
         useMaxWidth: false,
         htmlLabels: true,
         curve: "basis",
-        wrappingWidth: 280,
-        nodeSpacing: 24,
-        rankSpacing: 28,
-        padding: 16,
+        wrappingWidth: 260,
+        nodeSpacing: 20,
+        rankSpacing: 24,
+        padding: 14,
       },
-      themeVariables: isDark
-        ? {
-            background: "transparent",
-            fontFamily:
-              '"Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif',
-            fontSize: "15px",
-            primaryColor: "#1a1a1a",
-            primaryTextColor: "#ededed",
-            primaryBorderColor: "#3a3a3a",
-            secondaryColor: "#161616",
-            secondaryTextColor: "#d4d4d4",
-            secondaryBorderColor: "#333333",
-            tertiaryColor: "#141414",
-            tertiaryTextColor: "#d4d4d4",
-            lineColor: "#999999",
-            textColor: "#ededed",
-            mainBkg: "#1a1a1a",
-            nodeBorder: "#3a3a3a",
-            clusterBkg: "#161616",
-            clusterBorder: "#2a2a2a",
-            edgeLabelBackground: "#151515",
-          }
-        : {
-            background: "transparent",
-            fontFamily:
-              '"Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif',
-            fontSize: "15px",
-            primaryColor: "#ffffff",
-            primaryTextColor: "#171717",
-            primaryBorderColor: "#d4d4d4",
-            secondaryColor: "#f5f5f5",
-            secondaryTextColor: "#262626",
-            secondaryBorderColor: "#d4d4d4",
-            tertiaryColor: "#fafafa",
-            tertiaryTextColor: "#262626",
-            lineColor: "#525252",
-            textColor: "#171717",
-            mainBkg: "#ffffff",
-            nodeBorder: "#d4d4d4",
-            clusterBkg: "#f5f5f5",
-            clusterBorder: "#e5e5e5",
-            edgeLabelBackground: "#fafafa",
-          },
+      themeVariables: {
+        background: "transparent",
+        fontFamily:
+          'Charter, Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, serif',
+        fontSize: "14.5px",
+        primaryColor: "#fbfaf6",
+        primaryTextColor: "#3d3d3a",
+        primaryBorderColor: "#dcd9cd",
+        secondaryColor: "#fefdfb",
+        secondaryTextColor: "#504e49",
+        secondaryBorderColor: "#ebe9df",
+        tertiaryColor: "#ecf3fa",
+        tertiaryTextColor: "#3d3d3a",
+        lineColor: "#2d618c",
+        textColor: "#3d3d3a",
+        mainBkg: "#fbfaf6",
+        nodeBorder: "#dcd9cd",
+        clusterBkg: "#fefdfb",
+        clusterBorder: "#dcd9cd",
+        edgeLabelBackground: "#fefdfb",
+      },
     };
   }
 
@@ -327,62 +290,6 @@
     return mermaidModulePromise;
   }
 
-  var renderSeq = 0;
-  function renderAllMermaid() {
-    var theme = getResolvedTheme();
-    loadMermaid()
-      .then(function (mod) {
-        var mermaid = mod.default || mod;
-        mermaid.initialize(getMermaidConfig(theme));
-        return Promise.all(
-          figures.map(function (item, idx) {
-            renderSeq += 1;
-            var id = "mermaid-svg-" + idx + "-" + renderSeq;
-            return mermaid
-              .render(id, item.source)
-              .then(function (res) {
-                item.renderHost.innerHTML = res.svg;
-                if (typeof res.bindFunctions === "function") {
-                  res.bindFunctions(item.renderHost);
-                }
-                var svg = item.renderHost.querySelector("svg");
-                if (svg) {
-                  svg.removeAttribute("height");
-                  var vb = svg.getAttribute("viewBox");
-                  var naturalW = 0;
-                  if (vb) {
-                    var parts = vb.trim().split(/[\s,]+/).map(Number);
-                    if (parts.length === 4 && parts[2] > 0) naturalW = Math.ceil(parts[2]);
-                  }
-                  if (!naturalW) {
-                    var rect = svg.getBoundingClientRect();
-                    naturalW = Math.ceil(rect.width || 960);
-                  }
-                  item.figure.dataset.naturalWidth = String(naturalW);
-                  updateDiagramLayout(item.figure);
-                }
-              })
-              .catch(function (err) {
-                item.renderHost.innerHTML =
-                  '<div class="mermaid-error">图表渲染失败：' +
-                  escapeHtml(err && err.message ? err.message : String(err)) +
-                  "</div><pre><code>" +
-                  escapeHtml(item.source) +
-                  "</code></pre>";
-              });
-          })
-        );
-      })
-      .catch(function () {
-        figures.forEach(function (item) {
-          item.renderHost.innerHTML =
-            '<div class="mermaid-error">图表脚本加载失败：</div><pre><code>' +
-            escapeHtml(item.source) +
-            "</code></pre>";
-        });
-      });
-  }
-
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, "&amp;")
@@ -391,8 +298,61 @@
       .replace(/"/g, "&quot;");
   }
 
-  renderAllMermaid();
-  window.addEventListener("blog:themechange", renderAllMermaid);
+  var fontsReady =
+    document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+
+  Promise.all([loadMermaid(), fontsReady])
+    .then(function (results) {
+      var mod = results[0];
+      var mermaid = mod.default || mod;
+      mermaid.initialize(getMermaidConfig());
+      return Promise.all(
+        figures.map(function (item, idx) {
+          var id = "mermaid-svg-" + idx;
+          return mermaid
+            .render(id, item.source)
+            .then(function (res) {
+              item.renderHost.innerHTML = res.svg;
+              if (typeof res.bindFunctions === "function") {
+                res.bindFunctions(item.renderHost);
+              }
+              var svg = item.renderHost.querySelector("svg");
+              if (svg) {
+                svg.removeAttribute("height");
+                var vb = svg.getAttribute("viewBox");
+                var naturalW = 0;
+                if (vb) {
+                  var parts = vb.trim().split(/[\s,]+/).map(Number);
+                  if (parts.length === 4 && parts[2] > 0) naturalW = Math.ceil(parts[2]);
+                }
+                if (!naturalW) {
+                  var rect = svg.getBoundingClientRect();
+                  naturalW = Math.ceil(rect.width || 960);
+                }
+                item.figure.dataset.naturalWidth = String(naturalW);
+                updateDiagramLayout(item.figure);
+              }
+            })
+            .catch(function (err) {
+              item.renderHost.innerHTML =
+                '<div class="mermaid-error">流程图渲染失败：' +
+                escapeHtml(err && err.message ? err.message : String(err)) +
+                "</div><pre><code>" +
+                escapeHtml(item.source) +
+                "</code></pre>";
+            });
+        })
+      );
+    })
+    .catch(function () {
+      figures.forEach(function (item) {
+        item.renderHost.innerHTML =
+          '<div class="mermaid-error">流程图脚本加载失败：</div><pre><code>' +
+          escapeHtml(item.source) +
+          "</code></pre>";
+      });
+    });
+
   window.addEventListener("resize", function () {
     figures.forEach(function (item) {
       updateDiagramLayout(item.figure);
