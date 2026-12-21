@@ -41,9 +41,9 @@ html {
 }
 
 body {
-  max-width: 44rem;
+  max-width: 60rem;
   margin: auto;
-  padding: 0 6vw;
+  padding: 0 3rem;
   background: var(--parchment);
   color: var(--dark-warm);
   font-family: var(--body);
@@ -496,10 +496,8 @@ article td:last-child {
 /* Mermaid Flowchart (mole.fit warm parchment + fountain-pen blue visual theme) */
 .mermaid-diagram {
   position: relative;
-  margin: 1.75rem 0 2rem;
-  width: min(calc(100vw - 4rem), 62rem);
-  left: 50%;
-  transform: translateX(-50%);
+  margin: 1.25rem 0 1.85rem;
+  width: 100%;
   border: 1px solid var(--line-faint);
   border-radius: 12px;
   background: color-mix(in srgb, var(--ivory) 84%, var(--brand-tint));
@@ -687,12 +685,6 @@ article td:last-child {
 
   .code-copy-btn {
     opacity: 0.78;
-  }
-
-  .mermaid-diagram {
-    width: 100%;
-    left: auto;
-    transform: none;
   }
 
   .mermaid-viewport {
