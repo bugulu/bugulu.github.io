@@ -3,11 +3,20 @@ layout: default
 title: 文章归档
 permalink: /archive/
 ---
+<section class="archive-page">
 <h1>文章归档</h1>
 {% assign years = site.posts | group_by_exp: "post", "post.date | date: '%Y'" %}
 {% for year in years %}
+<section class="archive-year">
 <h2>{{ year.name }}</h2>
+<ul class="archive-list">
 {% for post in year.items %}
-<p class="row"><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%m.%d" }}</time><a href="{{ post.url }}">{{ post.title | escape }}</a></p>
+<li class="row">
+  <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%m.%d" }}</time>
+  <a href="{{ post.url }}">{{ post.title | escape }}</a>
+</li>
 {% endfor %}
+</ul>
+</section>
 {% endfor %}
+</section>

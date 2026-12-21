@@ -1,9 +1,37 @@
 ---
 layout: default
 ---
-<article>
-<time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y 年 %m 月 %d 日" }}</time>
-{% unless page.title_in_body %}<h1>{{ page.title | escape }}</h1>{% endunless %}
-{{ content }}
+<div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>
+<article class="post">
+  <header class="post-header">
+    <div class="post-meta">
+      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y 年 %m 月 %d 日" }}</time>
+      {% assign plain = content | strip_html | strip_newlines | remove: " " %}
+      {% assign raw_len = plain | size %}
+      {% assign read_mins = raw_len | plus: 599 | divided_by: 600 %}
+      {% if read_mins < 1 %}{% assign read_mins = 1 %}{% endif %}
+      <span class="meta-sep" aria-hidden="true">·</span>
+      <span class="post-read-stats">阅读约 {{ read_mins }} 分钟</span>
+    </div>
+    {% if page.tags and page.tags.size > 0 %}
+    <div class="post-tags" aria-label="文章标签">
+      {% for tag in page.tags %}
+      <span class="post-tag">#{{ tag | escape }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% unless page.title_in_body %}
+    <h1 class="post-title">{{ page.title | escape }}</h1>
+    {% endunless %}
+    {% if page.description and page.description != "" %}
+    <p class="post-subtitle">{{ page.description | escape }}</p>
+    {% endif %}
+  </header>
+  <div class="post-body">
+    {{ content }}
+  </div>
 </article>
-<a href="/archive/">← 全部文章</a>
+<nav class="post-footer-nav" aria-label="文章底部导航">
+  <a class="back-link" href="/archive/">← 全部文章</a>
+  <a class="top-link" href="#top" data-scroll-top>回到顶部 ↑</a>
+</nav>
